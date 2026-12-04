@@ -14,7 +14,6 @@ spec:
     seccompProfile:
       type: RuntimeDefault
   containers:
-    # Asks ESPHome to load and check every device.
     - name: check-devices
       image: {{ include "esphome.image" . }}
       command:

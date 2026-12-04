@@ -28,7 +28,6 @@ persistence:
     storageClassName: ""
     size: 8Gi
 
-# A Gateway API HTTPRoute to the web UI.
 httpRoute:
   enabled: false
   parentRefs: []

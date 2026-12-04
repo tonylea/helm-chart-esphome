@@ -13,7 +13,6 @@ metadata:
   labels:
     {{- include "esphome.labels" . | nindent 4 }}
 spec:
-  # The config volume attaches to one node at a time, so the old pod stops before the new one starts.
   replicas: 1
   strategy:
     type: Recreate
