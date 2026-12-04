@@ -1,0 +1,121 @@
+{{- $files := list }}
+{{- range $name := keys .Values.devices | sortAlpha }}
+{{- $files = append $files (printf "%s.yaml" $name) }}
+{{- end }}
+{{- if .Values.existingSecret }}
+{{- $files = append $files "secrets.yaml" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "esphome.labels" . | nindent 4 }}
+spec:
+  # The config volume attaches to one node at a time, so the old pod stops before the new one starts.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "esphome.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "esphome.podLabels" . | nindent 8 }}
+    spec:
+      # Service links would add ESPHOME_ variables, which ESPHome reads as settings.
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # ESPHome reads devices from the top of /config, where it also writes its own files.
+        # Links there, rather than mounted files, pick up a changed device without a restart.
+        - name: link-devices
+          image: {{ include "esphome.image" . }}
+          command:
+            - sh
+            - -ec
+            - |
+              find /config -maxdepth 1 -lname '.devices/*' -delete
+              for file in "$@"; do
+                ln -sf ".devices/$file" "/config/$file"
+              done
+            - link-devices
+          {{- with $files }}
+          args:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: config
+              mountPath: /config
+      containers:
+        - name: esphome
+          image: {{ include "esphome.image" . }}
+          env:
+            - name: TZ
+              value: {{ .Values.timezone | quote }}
+            - name: ESPHOME_DATA_DIR
+              value: /cache/data
+            - name: CCACHE_MAXSIZE
+              value: 1G
+          ports:
+            - name: http
+              containerPort: 6052
+          startupProbe:
+            httpGet:
+              path: /version
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /version
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /version
+              port: http
+            timeoutSeconds: 10
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: devices
+              mountPath: /config/.devices
+              readOnly: true
+            - name: cache
+              mountPath: /cache
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.config.existingClaim | default (printf "%s-config" .Release.Name) }}
+        - name: devices
+          projected:
+            sources:
+              - configMap:
+                  name: {{ .Release.Name }}-devices
+              {{- with .Values.existingSecret }}
+              - secret:
+                  name: {{ . }}
+                  items:
+                    - key: secrets.yaml
+                      path: secrets.yaml
+              {{- end }}
+        - name: cache
+          ephemeral:
+            volumeClaimTemplate:
+              spec:
+                accessModes: [ReadWriteOnce]
+                {{- with .Values.persistence.cache.storageClassName }}
+                storageClassName: {{ . }}
+                {{- end }}
+                resources:
+                  requests:
+                    storage: {{ .Values.persistence.cache.size }}

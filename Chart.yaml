@@ -1,0 +1,10 @@
+apiVersion: v2
+name: esphome
+description: Deploys ESPHome Device Builder, which builds and installs firmware for ESPHome devices
+type: application
+version: 1.0.0
+appVersion: "2026.11.2"
+home: https://github.com/tonylea/helm-chart-esphome
+sources:
+  - https://github.com/esphome/esphome
+  - https://github.com/esphome/device-builder

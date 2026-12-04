@@ -1,0 +1,23 @@
+suite: ConfigMap
+release:
+  name: esphome
+templates:
+  - templates/configmap.yaml
+tests:
+  - it: holds each device's YAML as written
+    set:
+      devices:
+        kitchen: |
+          esphome:
+            name: kitchen
+          wifi:
+            password: !secret wifi_password
+    asserts:
+      - equal:
+          path: data
+          value:
+            kitchen.yaml: |
+              esphome:
+                name: kitchen
+              wifi:
+                password: !secret wifi_password

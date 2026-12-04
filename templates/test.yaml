@@ -1,0 +1,32 @@
+{{- if .Values.devices }}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Release.Name }}-test
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    # Asks ESPHome to load and check every device.
+    - name: check-devices
+      image: {{ include "esphome.image" . }}
+      command:
+        - sh
+        - -ec
+        - |
+          for file in "$@"; do
+            curl --fail --silent --show-error --output /dev/null "http://{{ .Release.Name }}:6052/json-config?configuration=$file"
+          done
+        - check-devices
+      args:
+        {{- range $name := keys .Values.devices | sortAlpha }}
+        - {{ $name }}.yaml
+        {{- end }}
+{{- end }}

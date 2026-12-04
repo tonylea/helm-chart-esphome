@@ -1,0 +1,35 @@
+image:
+  # Empty uses the chart's appVersion.
+  tag: ""
+
+# Also the timezone built into devices that don't set their own.
+timezone: Europe/London
+
+resources: {}
+
+# Each device's YAML, by file name without the extension.
+devices: {}
+# kitchen: |
+#   esphome:
+#     name: kitchen
+
+# An existing Secret whose secrets.yaml key holds the values devices read with !secret.
+existingSecret: ""
+
+# An empty storageClassName uses the cluster's default class.
+persistence:
+  # ESPHome's own settings, such as device labels.
+  config:
+    existingClaim: ""
+    storageClassName: ""
+    size: 100Mi
+  # Compilers and build files, deleted with the pod.
+  cache:
+    storageClassName: ""
+    size: 8Gi
+
+# A Gateway API HTTPRoute to the web UI.
+httpRoute:
+  enabled: false
+  parentRefs: []
+  hostnames: []
