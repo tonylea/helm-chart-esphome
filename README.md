@@ -1,34 +1,66 @@
-# App Name Helm Chart
+# ESPHome Helm Chart
 
-![Downloads](https://img.shields.io/github/downloads/tonylea/helm-chart-app-name/total)
+![Downloads](https://img.shields.io/github/downloads/tonylea/helm-chart-esphome/total)
 
-[One line: what the chart deploys, linked to the project, and the image it uses, linked to the image's source, with why that image (its official image, or the one the project's docs recommend).]
+Deploys [ESPHome Device Builder](https://esphome.io) from its official image, [`ghcr.io/esphome/esphome`](https://github.com/esphome/esphome).
 
-[What makes the chart opinionated, and how it runs: replicas, the update strategy and why, and where App Name keeps its data.]
+Devices are written in the chart's values, so they can live in git.
+
+- Changing a device takes effect within a couple of minutes, without a restart.
+- Adding or removing a device restarts the pod.
+- A change saved in the web UI lasts until the pod restarts, then the values win.
+
+Compilers and build files are deleted with the pod, so the first build after a restart takes longer.
 
 ## Values
 
-[A table of every value in `values.yaml` and its default. A value with no default says what it needs, such as "none; required" or "none; the chart creates a claim".]
-
 | Value | Default |
 | --- | --- |
-
-## Fixed settings
-
-[The settings the chart sets for App Name that can't be changed in its web UI, each with why. Leave this section out if there are none.]
+| `image.tag` | the chart's `appVersion` |
+| `timezone` | `Europe/London`; also used by devices that don't set their own |
+| `resources` | none |
+| `devices` | none; each device's YAML, by name |
+| `existingSecret` | none |
+| `persistence.config.existingClaim` | none; the chart creates a claim |
+| `persistence.config.storageClassName` | the cluster's default class |
+| `persistence.config.size` | `100Mi` |
+| `persistence.cache.storageClassName` | the cluster's default class |
+| `persistence.cache.size` | `8Gi` |
+| `httpRoute.parentRefs` | none; the chart creates a route when set |
+| `httpRoute.hostnames` | none |
 
 ## Requirements
 
-[What has to exist before an install: databases, Secrets and their keys, storage classes, and the Gateway API's `HTTPRoute` CRD when `httpRoute.enabled` is set.]
+- Block storage for both volumes.
+- A fixed IP address in each device's `wifi` settings, as the pod can't find devices by their `.local` names.
+- A Secret with a `secrets.yaml` key, if devices use `!secret`.
+- The Gateway API's `HTTPRoute` CRD, if `httpRoute.parentRefs` is set.
 
 ## Usage
 
 ```sh
-helm repo add app-name https://tonylea.github.io/helm-chart-app-name
-helm install app-name app-name/app-name --values my-values.yaml
+helm repo add esphome https://tonylea.github.io/helm-chart-esphome
+helm install esphome esphome/esphome --values my-values.yaml
 ```
 
-[An example `my-values.yaml` that sets the required values.]
+```yaml
+existingSecret: esphome
+devices:
+  kitchen: |
+    esphome:
+      name: kitchen
+    esp32:
+      variant: esp32
+    wifi:
+      ssid: !secret wifi_ssid
+      password: !secret wifi_password
+      manual_ip:
+        static_ip: 192.0.2.10
+        gateway: 192.0.2.1
+        subnet: 255.255.255.0
+```
+
+`helm test esphome` checks that ESPHome can load every device.
 
 ## Development
 
@@ -36,7 +68,7 @@ Pull requests run:
 
 - `helm lint --strict`, and the rendered chart checked by kubeconform against Kubernetes 1.37.
 - helm-unittest's tests in `tests/`.
-- [An install with chart-testing in a kind cluster, and what it installs against from `ci/kind`, if anything.]
+- An install in a kind cluster, with a test device and the Secret in `ci/kind`.
 
 Commits follow Conventional Commits.
 Releases are versioned and tagged automatically from `main`, and published to the Helm repository on this repo's GitHub Pages.

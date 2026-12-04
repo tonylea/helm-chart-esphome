@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-devices
+  labels:
+    {{- include "esphome.labels" . | nindent 4 }}
+data:
+  {{- range $name, $yaml := .Values.devices }}
+  {{ $name }}.yaml: {{ $yaml | quote }}
+  {{- end }}

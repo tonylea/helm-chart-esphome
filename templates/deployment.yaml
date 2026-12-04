@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "esphome.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "esphome.labels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "esphome.labels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Mounting the files straight into /config would need a restart for every change to a device.
+        - name: link-devices
+          image: {{ include "esphome.image" . }}
+          command: [sh, -ec]
+          args:
+            - |
+              cd /config
+              find . -maxdepth 1 -lname '.devices/*' -delete
+              {{- range $name, $_ := .Values.devices }}
+              ln -sf .devices/{{ $name }}.yaml .
+              {{- end }}
+              {{- if .Values.existingSecret }}
+              ln -sf .devices/secrets.yaml .
+              {{- end }}
+          volumeMounts:
+            - name: config
+              mountPath: /config
+      containers:
+        - name: esphome
+          image: {{ include "esphome.image" . }}
+          env:
+            - name: TZ
+              value: {{ .Values.timezone }}
+            - name: CCACHE_MAXSIZE
+              value: 1G
+          ports:
+            - name: http
+              containerPort: 6052
+          readinessProbe:
+            httpGet:
+              path: /version
+              port: http
+            timeoutSeconds: 30
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: cache
+              mountPath: /config/.esphome
+            - name: devices
+              mountPath: /config/.devices
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.config.existingClaim | default (printf "%s-config" .Release.Name) }}
+        - name: cache
+          ephemeral:
+            volumeClaimTemplate:
+              spec:
+                accessModes: [ReadWriteOnce]
+                {{- with .Values.persistence.cache.storageClassName }}
+                storageClassName: {{ . }}
+                {{- end }}
+                resources:
+                  requests:
+                    storage: {{ .Values.persistence.cache.size }}
+        - name: devices
+          projected:
+            sources:
+              - configMap:
+                  name: {{ .Release.Name }}-devices
+              {{- with .Values.existingSecret }}
+              - secret:
+                  name: {{ . }}
+                  items:
+                    - key: secrets.yaml
+                      path: secrets.yaml
+              {{- end }}

@@ -1,0 +1,29 @@
+suite: Storage
+release:
+  name: esphome
+tests:
+  - it: creates the config volume
+    template: templates/config-volume.yaml
+    asserts:
+      - equal:
+          path: spec.resources.requests.storage
+          value: 100Mi
+
+  - it: uses an existing config volume instead
+    set:
+      persistence.config.existingClaim: my-config
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: templates/config-volume.yaml
+      - equal:
+          path: spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: my-config
+        template: templates/deployment.yaml
+
+  - it: deletes compilers and build files with the pod
+    template: templates/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[1].ephemeral.volumeClaimTemplate.spec.resources.requests.storage
+          value: 8Gi

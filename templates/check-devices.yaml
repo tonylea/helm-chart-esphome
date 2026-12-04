@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Release.Name }}-check-devices
+  annotations:
+    helm.sh/hook: test
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  containers:
+    - name: check-devices
+      image: {{ include "esphome.image" . }}
+      command: [sh, -ec]
+      args:
+        - |
+          curl -fsS http://{{ .Release.Name }}:6052/version
+          {{- range $name, $_ := .Values.devices }}
+          curl -fsS -o /dev/null 'http://{{ $.Release.Name }}:6052/json-config?configuration={{ $name }}.yaml'
+          {{- end }}
