@@ -1,0 +1,34 @@
+suite: Devices
+release:
+  name: esphome
+tests:
+  - it: gives ESPHome each device's YAML unchanged
+    template: templates/devices.yaml
+    set:
+      devices:
+        kitchen: |
+          wifi:
+            password: !secret wifi_password
+    asserts:
+      - equal:
+          path: data["kitchen.yaml"]
+          value: |
+            wifi:
+              password: !secret wifi_password
+
+  - it: links every device and the secrets into ESPHome's folder
+    template: templates/deployment.yaml
+    set:
+      existingSecret: my-secret
+      devices:
+        kitchen: "esphome: {name: kitchen}"
+        lounge: "esphome: {name: lounge}"
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].args[0]
+          value: |
+            cd /config
+            find . -maxdepth 1 -lname '.devices/*' -delete
+            ln -sf .devices/kitchen.yaml .
+            ln -sf .devices/lounge.yaml .
+            ln -sf .devices/secrets.yaml .

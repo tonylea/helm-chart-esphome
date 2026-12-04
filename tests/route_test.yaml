@@ -1,0 +1,25 @@
+suite: Route
+release:
+  name: esphome
+templates:
+  - templates/route.yaml
+tests:
+  - it: has no route until it's given a gateway
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: routes the hostname to ESPHome
+    set:
+      httpRoute:
+        parentRefs:
+          - name: my-gateway
+        hostnames: [esphome.example.com]
+    asserts:
+      - equal:
+          path: spec.hostnames
+          value: [esphome.example.com]
+      - equal:
+          path: spec.parentRefs
+          value:
+            - name: my-gateway

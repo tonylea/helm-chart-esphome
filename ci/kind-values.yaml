@@ -1,0 +1,10 @@
+existingSecret: esphome
+devices:
+  kitchen: |
+    esphome:
+      name: kitchen
+    esp32:
+      variant: esp32
+    wifi:
+      ssid: !secret wifi_ssid
+      password: !secret wifi_password

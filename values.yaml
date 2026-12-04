@@ -1,0 +1,29 @@
+image:
+  tag: ""
+
+timezone: Europe/London
+
+resources: {}
+
+# Device YAML by name, for example:
+# kitchen: |
+#   esphome:
+#     name: kitchen
+devices: {}
+
+# A Secret with a secrets.yaml key, for devices that use !secret.
+existingSecret: ""
+
+persistence:
+  config:
+    existingClaim: ""
+    storageClassName: ""
+    size: 100Mi
+  # Deleted with the pod.
+  cache:
+    storageClassName: ""
+    size: 8Gi
+
+httpRoute:
+  parentRefs: []
+  hostnames: []
