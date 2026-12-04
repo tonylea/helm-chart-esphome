@@ -1,11 +1,11 @@
 {
-  "name": "helm-chart-esphome",
+  "name": "helm-chart-app-name",
   "version": "1.0.0",
-  "description": "Deploys ESPHome Device Builder, which builds and installs firmware for ESPHome devices",
+  "description": "Deploys App Name, [what App Name does, in a few words]",
   "private": true,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tonylea/helm-chart-esphome.git"
+    "url": "git+https://github.com/tonylea/helm-chart-app-name.git"
   },
   "license": "MIT",
   "scripts": {
